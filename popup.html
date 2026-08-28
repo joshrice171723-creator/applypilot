@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      width: 280px;
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #1f2937;
+      background: #fafafa;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      color: #fff;
+    }
+    header h1 { font-size: 15px; margin: 0; flex: 1; }
+    header .sub { font-size: 10px; opacity: .85; }
+    main { padding: 16px; text-align: center; }
+    .state { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .hint { font-size: 11px; color: #6b7280; line-height: 1.45; }
+    .switch {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #6d28d9;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .switch:hover { background: #5b21b6; }
+    .switch.resume { background: #0891b2; }
+    .switch.resume:hover { background: #0e7490; }
+    .status { min-height: 17px; margin-top: 10px; font-size: 11px; color: #065f46; }
+    .linking { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; text-align: left; }
+    .linking label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .linking input { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 7px; font: 11px ui-monospace, monospace; }
+    .linking button { width: 100%; margin-top: 7px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
+    .linking small { display: block; margin-top: 6px; color: #6b7280; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ ApplyPilot</h1>
+    <div class="sub">local only</div>
+  </header>
+  <main>
+    <div id="state" class="state">ApplyPilot is active</div>
+    <div id="hint" class="hint">Use ApplyPilot on this application page.</div>
+    <button id="switchBtn" class="switch">Switch to Simplify</button>
+    <section class="linking">
+      <label for="linkCode">Lighthouse account linking</label>
+      <input id="linkCode" type="text" autocomplete="off" placeholder="Paste one-time code" title="Paste the one-time code generated in Lighthouse Jobs. It expires quickly and can be claimed once." />
+      <button id="linkBtn" title="Connect this extension to the participant account using the one-time Lighthouse code. No resume, application, or password is sent.">Connect ApplyPilot</button>
+      <small id="linkState">Not connected to Lighthouse Jobs.</small>
+    </section>
+    <div id="status" class="status"></div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
