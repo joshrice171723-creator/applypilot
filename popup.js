@@ -12,6 +12,12 @@ async function render() {
   $('state').textContent = 'ApplyPilot is active';
   $('hint').textContent = 'Checking this application page…';
   const { lighthouseSession } = await chrome.storage.local.get(['lighthouseSession']);
+  const signedIn = !!lighthouseSession?.token;
+  $('devUser').style.display = signedIn ? 'none' : 'block';
+  $('loginEmail').style.display = signedIn ? 'none' : 'block';
+  $('loginPassword').style.display = signedIn ? 'none' : 'block';
+  $('loginBtn').style.display = signedIn ? 'none' : 'block';
+  $('signedInPanel').style.display = signedIn ? 'block' : 'none';
   $('linkState').textContent = lighthouseSession?.organizationName
     ? `Signed in to ${lighthouseSession.organizationName}`
     : 'Log in to use your Lighthouse profile and application tracker.';
@@ -59,6 +65,12 @@ $('accountBtn').addEventListener('click', async () => {
     ? `http://127.0.0.1:8787/lighthouse.html?session=${encodeURIComponent(lighthouseSession.token)}`
     : 'http://127.0.0.1:8787/lighthouse.html';
   await chrome.tabs.create({ url });
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  await chrome.storage.local.remove('lighthouseSession');
+  $('status').textContent = 'Logged out of Lighthouse.';
+  await render();
 });
 
 render();
