@@ -43,8 +43,8 @@
     .status { min-height: 17px; margin-top: 10px; font-size: 11px; color: #065f46; }
     .linking { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; text-align: left; }
     .linking label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
-    .linking input { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 7px; font: 11px ui-monospace, monospace; }
-    .linking button { width: 100%; margin-top: 7px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
+    .linking input { width: 100%; padding: 8px; margin-bottom: 7px; border: 1px solid #d1d5db; border-radius: 7px; font: 11px system-ui, sans-serif; }
+    .linking button { width: 100%; margin-top: 2px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
     .linking small { display: block; margin-top: 6px; color: #6b7280; line-height: 1.35; }
   </style>
 </head>
@@ -58,10 +58,11 @@
     <div id="hint" class="hint">Use ApplyPilot on this application page.</div>
     <button id="switchBtn" class="switch">Switch to Simplify</button>
     <section class="linking">
-      <label for="linkCode">Lighthouse account linking</label>
-      <input id="linkCode" type="text" autocomplete="off" placeholder="Paste one-time code" title="Paste the one-time code generated in Lighthouse Jobs. It expires quickly and can be claimed once." />
-      <button id="linkBtn" title="Connect this extension to the participant account using the one-time Lighthouse code. No resume, application, or password is sent.">Connect ApplyPilot</button>
-      <small id="linkState">Not connected to Lighthouse Jobs.</small>
+      <label for="loginEmail">Lighthouse login</label>
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.org" />
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" />
+      <button id="loginBtn">Log in to Lighthouse</button>
+      <small id="linkState">Log in to use your Lighthouse profile and application tracker.</small>
     </section>
     <div id="status" class="status"></div>
   </main>
