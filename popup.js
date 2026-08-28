@@ -2,6 +2,11 @@
 
 const $ = (id) => document.getElementById(id);
 
+$('devUser').addEventListener('change', () => {
+  const [email, password] = $('devUser').value.split('|');
+  if (email) { $('loginEmail').value = email; $('loginPassword').value = password; }
+});
+
 async function render() {
   const { settings = {} } = await chrome.storage.local.get(['settings']);
   $('state').textContent = 'ApplyPilot is active';

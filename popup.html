@@ -43,7 +43,7 @@
     .status { min-height: 17px; margin-top: 10px; font-size: 11px; color: #065f46; }
     .linking { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; text-align: left; }
     .linking label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
-    .linking input { width: 100%; padding: 8px; margin-bottom: 7px; border: 1px solid #d1d5db; border-radius: 7px; font: 11px system-ui, sans-serif; }
+    .linking input, .linking select { width: 100%; padding: 8px; margin-bottom: 7px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; font: 11px system-ui, sans-serif; }
     .linking button { width: 100%; margin-top: 2px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
     .linking small { display: block; margin-top: 6px; color: #6b7280; line-height: 1.35; }
   </style>
@@ -58,6 +58,12 @@
     <div id="hint" class="hint">Use ApplyPilot on this application page.</div>
     <section class="linking">
       <label for="loginEmail">Lighthouse login</label>
+      <select id="devUser" aria-label="Local development test user">
+        <option value="">Choose a local test user…</option>
+        <option value="participant.login@robins-house.test|participant-pass-123">Participant Demo · Robins House</option>
+        <option value="alex.johnson@example.test|alex-pass-123">Alex Johnson · Robins House</option>
+        <option value="jordan.lee@example.test|jordan-pass-123">Jordan Lee · Robins House</option>
+      </select>
       <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.org" />
       <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" />
       <button id="loginBtn">Log in to Lighthouse</button>
