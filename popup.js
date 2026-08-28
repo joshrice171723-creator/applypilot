@@ -15,6 +15,7 @@ async function render() {
   $('linkState').textContent = lighthouseSession?.organizationName
     ? `Signed in to ${lighthouseSession.organizationName}`
     : 'Log in to use your Lighthouse profile and application tracker.';
+  $('accountBtn').style.display = lighthouseSession?.token ? 'block' : 'none';
   {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) {
@@ -50,6 +51,10 @@ $('loginBtn').addEventListener('click', async () => {
     await render();
   } catch (error) { $('status').textContent = error.message; }
   finally { $('loginBtn').disabled = false; }
+});
+
+$('accountBtn').addEventListener('click', async () => {
+  await chrome.tabs.create({ url: 'http://127.0.0.1:8787/lighthouse.html' });
 });
 
 render();

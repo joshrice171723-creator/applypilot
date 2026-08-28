@@ -45,6 +45,7 @@
     .linking label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
     .linking input, .linking select { width: 100%; padding: 8px; margin-bottom: 7px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; font: 11px system-ui, sans-serif; }
     .linking button { width: 100%; margin-top: 2px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
+    #accountBtn { display: none; margin-top: 7px; border-color: #cbd5e1; background: #fff; color: #334155; }
     .linking small { display: block; margin-top: 6px; color: #6b7280; line-height: 1.35; }
   </style>
 </head>
@@ -67,6 +68,7 @@
       <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.org" />
       <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" />
       <button id="loginBtn">Log in to Lighthouse</button>
+      <button id="accountBtn" type="button">Open Lighthouse account</button>
       <small id="linkState">Log in to use your Lighthouse profile and application tracker.</small>
     </section>
     <div id="status" class="status"></div>
