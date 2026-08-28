@@ -39,7 +39,7 @@ const PAGE = (stateOptions) => `<!doctype html><html><body>
 </body></html>`;
 
 // Pass 3 page: screening questions (radios), an EEO self-ID block, and a
-// placeholder-first dropdown — exercises everything ported from Simplify.
+// placeholder-first dropdown — exercises alias matching.
 const PAGE_RADIO = `<!doctype html><html><body>
 <h1>Apply — Screening Questions</h1>
 <form>

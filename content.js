@@ -120,7 +120,7 @@
   }
 
   // ---------- section classification ----------
-  // Ported from Simplify's approach (their ordered keyword table maps a whole
+  // Ordered keyword matching maps a whole
   // question block to one category; first match wins so order = priority).
   // We use it to tag each field's context, improving match confidence for
   // ambiguous hints like bare "name" or "location".
@@ -211,7 +211,7 @@
     return '';
   }
 
-  // Simplify-style two-pass matching (ported from their alias tables).
+  // Two-pass matching across field aliases.
   // Pass 1 tries only SPECIFIC rules — each names one exact profile key.
   // The generic catch-alls ("name", "location") run only if nothing specific
   // matched. Within a pass, hint tiers go strongest-first: the field's OWN
@@ -303,7 +303,7 @@
         continue; // consent boxes: never auto-tick without the user asking
       }
 
-      // Phone sub-fields never receive the full number (Simplify splits
+      // Phone sub-fields never receive the full number (split
       // them): an extension box gets only stored extension digits, a country
       // dial-code box gets "+1". Unstored parts ask in the panel — no guess.
       const strongH = [f.label, f.name, f.id, f.ph].map(norm).filter(Boolean).join(' | ');
@@ -387,7 +387,7 @@
   }
 
   function fillSelect(sel, value, profile) {
-    // Placeholder options are never valid answers (ported from Simplify's
+    // Placeholder options are never valid answers (from the
     // blacklist: "Make a selection", "Please Select", "Loading...", etc.)
     const PLACEHOLDER_RE = /^(make a selection|please select|select\b|choose\b|pick one|no results|loading|searching|month$|year$)/;
     const opts = Array.from(sel.options)
@@ -442,7 +442,7 @@
   }
 
   // ---------- yes/no radio groups ----------
-  // Ported from Simplify's safety model:
+    // Safety model:
   //  1. EEO/demographic questions are NEVER auto-answered (disclosure, not evidence).
   //  2. A group is only clicked when its question maps to an explicit stored
   //     answer. Question phrasing inverts truth ("Are you authorized?" vs "Do
@@ -730,15 +730,14 @@
     }
     if (msg?.type === 'APPLYPILOT_PAGE_STATE') {
       chrome.storage.local.get(['profile', 'settings'], async ({ profile, settings }) => {
-        if (settings?.hideBadge || settings?.paused) {
-          sendResponse({ ok: true, paused: true, panel: false, count: 0 });
+        if (settings?.hideBadge) {
+          sendResponse({ ok: true, panel: false, count: 0 });
           return;
         }
         const merged = { ...(self.APPLYPILOT_DEFAULT_PROFILE || {}), ...(profile || {}) };
         await panelCheck();
         sendResponse({
           ok: true,
-          paused: false,
           panel: !!document.getElementById('applypilot-panel'),
           count: countMatchable(merged)
         });
@@ -769,7 +768,7 @@
   // DOM (throttled) and inject the panel as soon as fields actually appear.
   // The panel is the whole cockpit: Fill button, Completed list, "needs your
   // input" items with editable answers right in the panel, and a Continue
-  // button that drives the page forward — the Simplify workflow.
+  // button that drives the page forward.
   let panelCheckTimer = null;
   let cachedProfile = { ...(self.APPLYPILOT_DEFAULT_PROFILE || {}) };
   let lastAutofillKey = '';
@@ -784,7 +783,7 @@
   async function panelCheck() {
     try {
       const { profile, settings } = await chrome.storage.local.get(['profile', 'settings']);
-      if (settings?.hideBadge || settings?.paused) {
+      if (settings?.hideBadge) {
         removePanel();
         return;
       }
@@ -813,7 +812,7 @@
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area !== 'local' || !changes.settings) return;
     const settings = changes.settings.newValue || {};
-    if (settings.hideBadge || settings.paused) removePanel();
+    if (settings.hideBadge) removePanel();
     else schedulePanelCheck();
   });
   function schedulePanelCheck() {

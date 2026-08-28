@@ -12,7 +12,7 @@ chrome.runtime.onInstalled.addListener(async () => {
     // data immediately. Saved edits always win afterwards.
     await chrome.storage.local.set({
       profile: self.APPLYPILOT_DEFAULT_PROFILE || {},
-      settings: { hideBadge: false, paused: false },
+      settings: { hideBadge: false },
       applications: []
     });
   }

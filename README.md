@@ -1,6 +1,6 @@
 # ⚡ ApplyPilot
 
-A personal, private alternative to Simplify Copilot: autofills job applications
+A personal, private autofill assistant: autofills job applications
 and tracks what you applied to. **All data lives in your browser's local storage
 on this machine** — nothing is uploaded anywhere, there is no account.
 
@@ -33,7 +33,6 @@ on this machine** — nothing is uploaded anywhere, there is no account.
 | Attention and grouped answers | Manual answers move from Needs your input to Completed, are labeled as user input, and work-history answers are saved locally as one title/company/date group for reuse |
 | Accessible label matching | Resolves explicit `aria-labelledby` names and nearby headings/legends when a custom ATS control has no ordinary `<label>` |
 | Safe page re-scan | Preserves non-empty page values and watches direct page edits so accepted answers leave the attention list automatically |
-| Comparison pause | The popup can pause/resume ApplyPilot on job pages so another autofill extension, such as Simplify, can be tested without removing either extension |
 | Tracker | Logs company / role / URL every time you fill an application (deduped) |
 | Export | **Tracker → Export CSV** gives you a spreadsheet of everything |
 
@@ -54,10 +53,6 @@ on this machine** — nothing is uploaded anywhere, there is no account.
   development window after a reload if the page itself has cached the old content
   script. The watcher checks for changes every 5 seconds so it remains reliable on Windows even when
   an editor replaces files instead of modifying them in place.
-- To compare ApplyPilot with Simplify, open the ApplyPilot popup and click
-  **Pause ApplyPilot**. Its page panel is removed and its page activity stops;
-  click **Resume ApplyPilot** in the popup when you want it back. This does not
-  disable or modify Simplify.
 
 ## Dev extras (safe to ignore)
 

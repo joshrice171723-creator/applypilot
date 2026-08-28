@@ -1,21 +1,16 @@
-// ApplyPilot — comparison switch popup
+// ApplyPilot popup
 
 const $ = (id) => document.getElementById(id);
 
 async function render() {
   const { settings = {} } = await chrome.storage.local.get(['settings']);
-  const paused = !!settings.paused;
-  $('state').textContent = paused ? 'Simplify mode is active' : 'ApplyPilot is active';
-  $('hint').textContent = paused
-    ? 'ApplyPilot is hidden on job pages so you can test Simplify.'
-    : 'Checking this application page…';
-  $('switchBtn').textContent = paused ? 'Switch back to ApplyPilot' : 'Switch to Simplify';
-  $('switchBtn').classList.toggle('resume', paused);
+  $('state').textContent = 'ApplyPilot is active';
+  $('hint').textContent = 'Checking this application page…';
   const { lighthouseSession } = await chrome.storage.local.get(['lighthouseSession']);
   $('linkState').textContent = lighthouseSession?.organizationName
     ? `Signed in to ${lighthouseSession.organizationName}`
     : 'Log in to use your Lighthouse profile and application tracker.';
-  if (!paused) {
+  {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) {
       $('hint').textContent = 'ApplyPilot is enabled, but there is no active page.';
@@ -50,14 +45,6 @@ $('loginBtn').addEventListener('click', async () => {
     await render();
   } catch (error) { $('status').textContent = error.message; }
   finally { $('loginBtn').disabled = false; }
-});
-
-$('switchBtn').addEventListener('click', async () => {
-  const { settings = {} } = await chrome.storage.local.get(['settings']);
-  const paused = !settings.paused;
-  await chrome.storage.local.set({ settings: { ...settings, paused } });
-  $('status').textContent = paused ? 'Simplify mode enabled.' : 'ApplyPilot mode enabled.';
-  await render();
 });
 
 render();

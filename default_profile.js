@@ -1,7 +1,7 @@
 // ApplyPilot — built-in default profile for Joshua.
 // Loaded before content.js (manifest) and importScripts'd by background.js.
 // Values come from the master profile in job-application-packets/ACCOUNTS.md
-// and the MiniSimplify profile in minisimplify.js. The popup's saved profile
+// and the popup's saved profile
 // always wins over these defaults if you ever edit it there.
 (function () {
   const p = {
