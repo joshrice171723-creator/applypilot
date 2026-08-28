@@ -54,7 +54,11 @@ $('loginBtn').addEventListener('click', async () => {
 });
 
 $('accountBtn').addEventListener('click', async () => {
-  await chrome.tabs.create({ url: 'http://127.0.0.1:8787/lighthouse.html' });
+  const { lighthouseSession } = await chrome.storage.local.get(['lighthouseSession']);
+  const url = lighthouseSession?.token
+    ? `http://127.0.0.1:8787/lighthouse.html?session=${encodeURIComponent(lighthouseSession.token)}`
+    : 'http://127.0.0.1:8787/lighthouse.html';
+  await chrome.tabs.create({ url });
 });
 
 render();
