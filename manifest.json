@@ -1,34 +1,33 @@
 {
-  vmanifest_versionv: 3,
-  vnamev: vApplyPilotv,
-  vversionv: v1.9.0v,
-  vdescriptionv: vAutofill job applications, track what you applied to, and keep one master profile. All data stays on your machine.v,
-  vpermissionsv: [vstoragev, vactiveTabv],
-  vhost_permissionsv: [vhttp://*/*v, vhttps://*/*v],
-  vbackgroundv: { vservice_workerv: vbackground.jsv },
-  vactionv: {
-    vdefault_popupv: vpopup.htmlv,
-    vdefault_titlev: vApplyPilotv,
-    vdefault_iconv: {
-      v16v: vicons/icon16.pngv,
-      v32v: vicons/icon32.pngv,
-      v48v: vicons/icon48.pngv,
-      v128v: vicons/icon128.pngv
+  "manifest_version": 3,
+  "name": "ApplyPilot",
+  "version": "1.18.1",
+  "description": "Autofill job applications, track what you applied to, and keep one master profile. All data stays on your machine.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "ApplyPilot",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     }
   },
-  vcontent_scriptsv: [
+  "content_scripts": [
     {
-      vmatchesv: [vhttp://*/*v, vhttps://*/*v],
-      vjsv: [vdefault_profile.jsv, vcontent.jsv],
-      vrun_atv: vdocument_idlev,
-      vall_framesv: true,
-      vmatch_about_blankv: true
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["default_profile.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
     }
   ],
-  viconsv: {
-    v16v: vicons/icon16.pngv,
-    v32v: vicons/icon32.pngv,
-    v48v: vicons/icon48.pngv,
-    v128v: vicons/icon128.pngv
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }
