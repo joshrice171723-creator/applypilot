@@ -9,6 +9,8 @@ assert.match(source, /participant\/documents\/download/);
 assert.match(source, /fetchSelectedResumeFromRails/);
 assert.match(source, /127\.0\.0\.1:8787.*documents\/get/);
 assert.match(source, /dataBase64: btoa/);
+assert.match(source, /railsError\.status && railsError\.status !== 404/);
+assert.match(source, /short-lived capability/);
 assert.match(content, /loadParticipantDocuments/);
 assert.match(content, /127\.0\.0\.1:3000.*participant\/documents/);
 assert.match(popup, /loadParticipantDocuments/);

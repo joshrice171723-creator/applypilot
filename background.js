@@ -58,9 +58,9 @@ async function logApplication(info) {
 async function fetchSelectedResumeFromRails(sessionToken, documentId) {
   const accessResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, documentId }) });
   const access = await accessResponse.json();
-  if (!accessResponse.ok) throw new Error(access.error || 'Could not authorize the selected Next Step resume.');
+  if (!accessResponse.ok) { const error = new Error(access.error || 'Could not authorize the selected Next Step resume.'); error.status = accessResponse.status; throw error; }
   const downloadResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, capability: access.capability }) });
-  if (!downloadResponse.ok) { const failure = await downloadResponse.json(); throw new Error(failure.error || 'Could not download the selected Next Step resume.'); }
+  if (!downloadResponse.ok) { const failure = await downloadResponse.json(); const error = new Error(failure.error || 'Could not download the selected Next Step resume.'); error.status = downloadResponse.status; throw error; }
   const bytes = new Uint8Array(await downloadResponse.arrayBuffer());
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -71,6 +71,10 @@ async function fetchSelectedResume(sessionToken, documentId) {
   try {
     return await fetchSelectedResumeFromRails(sessionToken, documentId);
   } catch (railsError) {
+    // Only use the compatibility bridge when Rails is unavailable or has not
+    // shipped the short-lived capability. Never hide an expired session or denied scope
+    // behind a second document authority.
+    if (railsError.status && railsError.status !== 404) throw railsError;
     const response = await fetch('http://127.0.0.1:8787/api/organization/participant/documents/get', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, documentId }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || railsError.message || 'Could not load the selected Next Step resume.');
