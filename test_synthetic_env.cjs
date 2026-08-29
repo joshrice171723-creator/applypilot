@@ -38,6 +38,8 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(homeText, /Customer Success Specialist/);
     assert.match(applicationText, /type="file"/);
     assert.match(linkedApplicationText, /Synthetic ATS application/);
+    assert.match(linkedApplicationText, /Workforce Program Coordinator/);
+    assert.match(linkedApplicationText, /Community Pathways/);
     assert.match(applicationText, /name="sponsorship"/);
     assert.match(applicationText, /name="gender"/);
     assert.match(applicationText, /id="next" type="button"/);
@@ -50,7 +52,7 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(loginText, /type="password"/);
     assert.match(loginText, /autocomplete="current-password"/);
     assert.match(loginText, /no account was contacted/);
-    console.log('Synthetic ATS fixture: 15/15 checks passed');
+    console.log('Synthetic ATS fixture: 17/17 checks passed');
   } finally {
     server.kill();
   }

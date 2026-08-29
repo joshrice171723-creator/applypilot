@@ -11,6 +11,10 @@ const pages = {
   '/apply/customer-success-specialist/retry': 'failure.html',
   '/login': 'login.html',
 };
+const roles = {
+  'customer-success-specialist': { title: 'Customer Success Specialist', company: 'Robins House' },
+  'workforce-program-coordinator': { title: 'Workforce Program Coordinator', company: 'Community Pathways' },
+};
 
 const server = http.createServer((request, response) => {
   const requestedPath = request.url.split('?')[0];
@@ -21,7 +25,13 @@ const server = http.createServer((request, response) => {
     return;
   }
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  response.end(fs.readFileSync(path.join(root, fileName)));
+  let html = fs.readFileSync(path.join(root, fileName), 'utf8');
+  const slug = requestedPath.split('/').pop();
+  const role = roles[slug];
+  if (role && fileName === 'application.html') {
+    html = html.replaceAll('Customer Success Specialist', role.title).replaceAll('Robins House', role.company);
+  }
+  response.end(html);
 });
 
 server.listen(port, '127.0.0.1', () => {
