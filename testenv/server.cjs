@@ -13,7 +13,8 @@ const pages = {
 };
 
 const server = http.createServer((request, response) => {
-  const fileName = pages[request.url.split('?')[0]];
+  const requestedPath = request.url.split('?')[0];
+  const fileName = pages[requestedPath] || (/^\/apply\/[a-z0-9-]+$/.test(requestedPath) ? 'application.html' : undefined);
   if (!fileName) {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     response.end('Not found');
