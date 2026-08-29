@@ -6,8 +6,12 @@ async function loadParticipantDocuments(sessionToken) {
   try {
     const railsResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken }) });
     const railsDocuments = await railsResponse.json();
-    if (railsResponse.ok && Array.isArray(railsDocuments)) return railsDocuments;
-  } catch (error) { /* local bridge fallback below */ }
+    if (railsResponse.ok) {
+      if (!Array.isArray(railsDocuments)) { const error = new Error('Next Step returned an invalid document catalog.'); error.status = railsResponse.status; throw error; }
+      return railsDocuments;
+    }
+    if (railsResponse.status !== 404) { const error = new Error(railsDocuments.error || 'Could not load Next Step resumes.'); error.status = railsResponse.status; throw error; }
+  } catch (error) { if (error?.status) throw error; /* local bridge fallback below */ }
   const response = await fetch(`${API}participant/documents`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken }) });
   const documents = await response.json();
   if (!response.ok) throw new Error(documents.error || 'Could not load Next Step resumes.');

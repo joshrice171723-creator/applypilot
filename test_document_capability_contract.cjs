@@ -13,5 +13,7 @@ assert.match(source, /railsError\.status && railsError\.status !== 404/);
 assert.match(source, /short-lived capability/);
 assert.match(content, /loadParticipantDocuments/);
 assert.match(content, /127\.0\.0\.1:3000.*participant\/documents/);
+assert.match(content, /railsResponse\.status !== 404/);
 assert.match(popup, /loadParticipantDocuments/);
-console.log('ApplyPilot document capability contract: 10/10 checks passed');
+assert.match(popup, /railsResponse\.status !== 404/);
+console.log('ApplyPilot document capability contract: 12/12 checks passed');
