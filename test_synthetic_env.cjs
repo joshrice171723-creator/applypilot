@@ -23,12 +23,15 @@ const waitForReady = () => new Promise((resolve, reject) => {
     const home = await fetch(`http://127.0.0.1:${port}/job/customer-success-specialist`);
     const application = await fetch(`http://127.0.0.1:${port}/apply/customer-success-specialist`);
     const retry = await fetch(`http://127.0.0.1:${port}/apply/customer-success-specialist/retry`);
+    const login = await fetch(`http://127.0.0.1:${port}/login`);
     assert.equal(home.status, 200);
     assert.equal(application.status, 200);
     assert.equal(retry.status, 200);
+    assert.equal(login.status, 200);
     const homeText = await home.text();
     const applicationText = await application.text();
     const retryText = await retry.text();
+    const loginText = await login.text();
     assert.match(homeText, /Customer Success Specialist/);
     assert.match(applicationText, /type="file"/);
     assert.match(applicationText, /name="sponsorship"/);
@@ -38,7 +41,10 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(retryText, /role="alert"/);
     assert.match(retryText, /Retry application step/);
     assert.match(retryText, /role="status"/);
-    console.log('Synthetic ATS fixture: 10/10 checks passed');
+    assert.match(loginText, /type="password"/);
+    assert.match(loginText, /autocomplete="current-password"/);
+    assert.match(loginText, /no account was contacted/);
+    console.log('Synthetic ATS fixture: 13/13 checks passed');
   } finally {
     server.kill();
   }

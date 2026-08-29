@@ -68,7 +68,7 @@ and tracks what you applied to. **All data lives in your browser's local storage
 
 ## Synthetic ATS test environment
 
-ApplyPilot has a disposable local employer/ATS fixture for end-to-end development. It includes a job page, application fields, resume upload control, work-history group, saved-answer questions, sponsorship radios, untouched EEO fields, a review step, a guarded submit gate, and a failure/retry page that never sends data anywhere.
+ApplyPilot has a disposable local employer/ATS fixture for end-to-end development. It includes a job page, application fields, resume upload control, work-history group, saved-answer questions, sponsorship radios, untouched EEO fields, a review step, a guarded submit gate, a failure/retry page, and a manual-only login page that never sends data anywhere.
 
 Run `node test_synthetic_env.cjs` to verify the fixture, then start it with `node testenv/server.cjs 38742` and open `http://127.0.0.1:38742/apply/customer-success-specialist` in the Chrome profile where the unpacked extension is installed. This is local synthetic data only; do not point the fixture at a real employer or ATS.
 

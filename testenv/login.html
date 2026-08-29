@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Sign in · Synthetic ATS</title></head>
+  <body>
+    <main>
+      <span>Robins House · Synthetic ATS</span>
+      <h1>Sign in to continue</h1>
+      <p>This protected page intentionally requires manual sign-in.</p>
+      <form id="login-form">
+        <label for="username">Email</label><input id="username" name="username" type="email" autocomplete="username">
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password">
+        <button type="submit">Sign in</button>
+        <p id="status" role="status"></p>
+      </form>
+    </main>
+    <script>
+      document.querySelector('#login-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        document.querySelector('#status').textContent = 'Synthetic sign-in gate reached; no account was contacted.';
+      });
+    </script>
+  </body>
+</html>

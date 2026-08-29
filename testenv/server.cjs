@@ -9,6 +9,7 @@ const pages = {
   '/job/customer-success-specialist': 'index.html',
   '/apply/customer-success-specialist': 'application.html',
   '/apply/customer-success-specialist/retry': 'failure.html',
+  '/login': 'login.html',
 };
 
 const server = http.createServer((request, response) => {

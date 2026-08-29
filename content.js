@@ -303,6 +303,14 @@
         continue; // consent boxes: never auto-tick without the user asking
       }
 
+      // Passwords and other credential fields are never profile data. Stop
+      // before contextual matching so a surrounding "Email" label cannot
+      // cause a password input to inherit the email profile value.
+      if (f.type === 'password') {
+        plan.push({ f, value: '', kind: 'skip-unmapped', mapKey: 'credentials', group, answerKey });
+        continue;
+      }
+
       // Phone sub-fields never receive the full number (split
       // them): an extension box gets only stored extension digits, a country
       // dial-code box gets "+1". Unstored parts ask in the panel — no guess.

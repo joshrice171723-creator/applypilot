@@ -342,8 +342,47 @@ function runScenario(name, storageProfile, expect) {
     }, 100);
   });
 
-  const total = r1.pass + r2.pass + r3.pass + r4.pass + r5.pass,
-    all = r1.total + r2.total + r3.total + r4.total + r5.total;
+  // Pass 6: credential fields must remain unresolved even when page context
+  // mentions email. This prevents a password from inheriting profile data.
+  const r6 = await new Promise((resolve) => {
+    const dom = new JSDOM(`<!doctype html><html><body><form>
+      <div class="login-card"><h2>Sign in with Email</h2>
+        <label for="login-email">Email</label><input id="login-email" name="username" type="email" autocomplete="username">
+        <label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password">
+      </div>
+    </form></body></html>`, {
+      url: 'http://127.0.0.1:38742/login', pretendToBeVisual: true, runScripts: 'outside-only'
+    });
+    const { window } = dom;
+    window.Element.prototype.getClientRects = function () { return [{ width: 10, height: 10 }]; };
+    const origCS = window.getComputedStyle.bind(window);
+    window.getComputedStyle = (el) => { const s = origCS(el); return { visibility: 'visible', display: 'block', getPropertyValue: s.getPropertyValue?.bind(s) }; };
+    let messageHandler = null;
+    window.chrome = {
+      storage: { local: { get: (_k, cb) => cb({ profile: { email: 'private@example.com' } }) } },
+      runtime: { onMessage: { addListener: (fn) => { messageHandler = fn; } }, sendMessage: () => {} }
+    };
+    window.eval(defaultsSrc); window.eval(src);
+    let captured;
+    messageHandler({ type: 'APPLYPILOT_FILL' }, {}, (x) => { captured = x; });
+    setTimeout(() => {
+      const password = window.document.getElementById('login-password');
+      const email = window.document.getElementById('login-email');
+      const credentialSkip = (captured?.unmapped || []).some((u) => u.key === 'credentials');
+      const checks = [
+        ['login email may fill', email.value === 'private@example.com'],
+        ['password remains blank', password.value === ''],
+        ['password is explicitly unresolved', credentialSkip]
+      ];
+      console.log('\n=== Pass 6: login credential safety ===');
+      let pass = 0;
+      for (const [label, ok] of checks) { if (ok) { pass++; console.log(`PASS  ${label}`); } else console.log(`FAIL  ${label}`); }
+      resolve({ pass, total: checks.length });
+    }, 50);
+  });
+
+  const total = r1.pass + r2.pass + r3.pass + r4.pass + r5.pass + r6.pass,
+    all = r1.total + r2.total + r3.total + r4.total + r5.total + r6.total;
   console.log(`\nRESULT: ${total}/${all} checks correct across all scenarios`);
   process.exit(total === all ? 0 : 1);
 })();
