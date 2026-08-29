@@ -2,6 +2,17 @@
 
 const $ = (id) => document.getElementById(id);
 const API = 'http://127.0.0.1:8787/api/organization/';
+async function loadParticipantDocuments(sessionToken) {
+  try {
+    const railsResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken }) });
+    const railsDocuments = await railsResponse.json();
+    if (railsResponse.ok && Array.isArray(railsDocuments)) return railsDocuments;
+  } catch (error) { /* local bridge fallback below */ }
+  const response = await fetch(`${API}participant/documents`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken }) });
+  const documents = await response.json();
+  if (!response.ok) throw new Error(documents.error || 'Could not load Next Step resumes.');
+  return Array.isArray(documents) ? documents : documents.documents || [];
+}
 
 $('refreshBtn').addEventListener('click', async () => {
   $('refreshBtn').disabled = true;
@@ -74,10 +85,8 @@ async function renderResumes(session) {
     return;
   }
   try {
-    const response = await fetch(`${API}participant/documents`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: session.token }) });
-    const documents = await response.json();
-    if (!response.ok) throw new Error(documents.error || 'Could not load Next Step resumes.');
-    const resumes = Array.isArray(documents) ? documents.filter((doc) => doc.documentType === 'resume') : [];
+    const documents = await loadParticipantDocuments(session.token);
+    const resumes = documents.filter((doc) => doc.documentType === 'resume');
     const { selectedResumeId } = await chrome.storage.local.get(['selectedResumeId']);
     select.append(new Option(resumes.length ? 'Choose a Next Step resume…' : 'No uploaded resumes found', ''));
     for (const doc of resumes) select.append(new Option(doc.fileName, doc.id));

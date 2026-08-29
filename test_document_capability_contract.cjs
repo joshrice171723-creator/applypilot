@@ -2,9 +2,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const source = fs.readFileSync('background.js', 'utf8');
+const content = fs.readFileSync('content.js', 'utf8');
+const popup = fs.readFileSync('popup.js', 'utf8');
 assert.match(source, /participant\/documents\/access/);
 assert.match(source, /participant\/documents\/download/);
 assert.match(source, /fetchSelectedResumeFromRails/);
 assert.match(source, /127\.0\.0\.1:8787.*documents\/get/);
 assert.match(source, /dataBase64: btoa/);
-console.log('ApplyPilot document capability contract: 5/5 checks passed');
+assert.match(content, /loadParticipantDocuments/);
+assert.match(content, /127\.0\.0\.1:3000.*participant\/documents/);
+assert.match(popup, /loadParticipantDocuments/);
+console.log('ApplyPilot document capability contract: 8/8 checks passed');
