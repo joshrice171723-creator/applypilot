@@ -95,6 +95,7 @@
         name: el.name || '',
         id: el.id || '',
         ph: el.placeholder || '',
+        autocomplete: el.autocomplete || el.getAttribute('autocomplete') || '',
         required: !!(el.required || el.closest('[class*="required"]')),
         ctx: ''
       };
@@ -194,6 +195,30 @@
     return norm(f.label || f.name || f.id).slice(0, 120);
   }
 
+  function localAccountOrigin() {
+    return /^(127\.0\.0\.1|localhost)$/.test(location.hostname) &&
+      ((location.port === '38742' && /^\/account\//.test(location.pathname)) ||
+        (location.port === '8787' && /lighthouse\.html$/.test(location.pathname)));
+  }
+
+  function accountFormIntent() {
+    if (!localAccountOrigin()) return '';
+    const text = norm(document.body?.innerText || '');
+    const hasCurrent = document.querySelector('[autocomplete="current-password"]') || /current password/.test(text);
+    const hasNew = document.querySelector('[autocomplete="new-password"]') || /create account|create password|register|join workspace|sign up/.test(text);
+    if (hasCurrent && hasNew) return 'mixed';
+    if (hasCurrent || /sign in|log in|login/.test(text)) return 'login';
+    if (hasNew) return 'create';
+    return '';
+  }
+
+  function credentialFieldKind(f) {
+    const strong = [f.autocomplete, f.label, f.name, f.id, f.ph].map(norm).filter(Boolean).join(' | ');
+    if (f.autocomplete === 'current-password' || /current password|sign in|log in|login/.test(strong)) return 'current';
+    if (f.autocomplete === 'new-password' || /create password|new password|confirm password|password confirmation|register/.test(strong)) return 'new';
+    return 'unknown';
+  }
+
   function matchRule(text, pats) {
     for (const p of pats) {
       if (text.includes(p)) return true;
@@ -257,6 +282,21 @@
     });
   }
 
+  function localSyntheticPassword() {
+    const key = `${location.host}${location.pathname}`.slice(0, 180);
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(['syntheticAccountCredentials'], (result) => {
+          const credentials = { ...(result?.syntheticAccountCredentials || {}) };
+          if (!credentials[key]) {
+            credentials[key] = `Synthetic-${Math.random().toString(36).slice(2, 12)}-9!`;
+            chrome.storage.local.set({ syntheticAccountCredentials: credentials }, () => resolve(credentials[key]));
+          } else resolve(credentials[key]);
+        });
+      } catch (error) { resolve(''); }
+    });
+  }
+
   function rememberAnswer(group, answerKey, value) {
     if (!group || !answerKey || !String(value || '').trim()) return;
     try {
@@ -271,11 +311,17 @@
   function classify(fields, profile) {
     const plan = [];
     const used = new Set();
+    const accountIntent = accountFormIntent();
     for (const f of fields) {
       const h = hints(f);
       let matched = null;
       const group = fieldGroup(f);
       const answerKey = fieldAnswerKey(f);
+
+      if (accountIntent && (f.autocomplete === 'one-time-code' || /invite code|invitation code|access code/.test(norm(h)))) {
+        plan.push({ f, value: '', kind: 'skip-unmapped', mapKey: 'inviteCode', group, answerKey });
+        continue;
+      }
 
       // EEO self-identification sections are never auto-filled, whatever the
       // widget type (text follow-ups like "describe your disability" included).
@@ -307,7 +353,8 @@
       // before contextual matching so a surrounding "Email" label cannot
       // cause a password input to inherit the email profile value.
       if (f.type === 'password') {
-        plan.push({ f, value: '', kind: 'skip-unmapped', mapKey: 'credentials', group, answerKey });
+        const credentialKind = credentialFieldKind(f);
+        plan.push({ f, value: '', kind: credentialKind === 'new' && localAccountOrigin() && accountIntent !== 'login' ? 'credential' : 'skip-unmapped', mapKey: credentialKind === 'current' ? 'currentPassword' : 'credentials', credentialKind, group, answerKey });
         continue;
       }
 
@@ -606,9 +653,19 @@
     const filled = [];
     const unmapped = [];
     const eeo = [];
+    let generatedPassword = '';
+    if (plan.some((item) => item.kind === 'credential')) generatedPassword = await localSyntheticPassword();
 
     for (const item of plan) {
       const { f, value, kind } = item;
+      if (kind === 'credential') {
+        if (!generatedPassword) unmapped.push({ label: f.label || f.name || 'Create password', key: 'generatedCredential', group: item.group, answerKey: item.answerKey, el: f.el, sel: selFor(f.el) });
+        else {
+          reactSafeFill(f.el, generatedPassword);
+          filled.push({ label: (f.label || f.name || 'Create password').slice(0, 60), value: 'generated local credential', source: 'synthetic account credential', group: 'credentials' });
+        }
+        continue;
+      }
       if (kind !== 'text') {
         const remembered = item.group && item.answerKey && stored[item.group]?.[item.answerKey];
         if (remembered) {
@@ -781,6 +838,20 @@
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true });
+  }
+
+  function watchSyntheticAccountOutcome() {
+    if (!localAccountOrigin() || location.port !== '38742' || !/^\/account\//.test(location.pathname)) return;
+    const send = () => {
+      const text = norm(document.querySelector('#account-status')?.textContent || '');
+      if (!text) return;
+      const status = /synthetic account created/.test(text) ? 'created' : /account creation failed/.test(text) ? 'failed' : '';
+      if (!status || document.documentElement.dataset.applypilotAccountStatus === status) return;
+      document.documentElement.dataset.applypilotAccountStatus = status;
+      try { chrome.runtime.sendMessage({ type: 'APPLYPILOT_RECORD_SYNTHETIC_ACCOUNT', status }, () => {}); } catch (error) { /* visible page status remains authoritative */ }
+    };
+    new MutationObserver(send).observe(document.querySelector('#account-status') || document.body, { childList: true, characterData: true, subtree: true });
+    send();
   }
 
   function recoverLocalReviewCheckpoint() {
@@ -1151,6 +1222,7 @@
     const MAX_W = 640;
     const DEF_W = 380;
     let width = Math.min(MAX_W, Math.max(MIN_W, Number(savedWidth) || DEF_W));
+    const accountIntent = accountFormIntent();
 
     p = document.createElement('div');
     p.id = 'applypilot-panel';
@@ -1167,7 +1239,7 @@
        '<div id="ap-body" style="display:flex;flex-direction:column;min-height:0;flex:1 1 auto">' +
       '<div id="ap-account" style="padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid #374151;flex:0 0 auto"></div>' +
       '<div id="ap-count" style="opacity:.75;margin-bottom:10px;flex:0 0 auto"></div>' +
-      '<button id="ap-fill" style="width:100%;margin-bottom:6px;padding:10px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer">⚡ Fill application</button>' +
+      `<button id="ap-fill" style="width:100%;margin-bottom:6px;padding:10px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer">⚡ ${accountIntent ? 'Prepare account fields' : 'Fill application'}</button>` +
       '<div id="ap-status" style="font-size:12px;line-height:1.35;opacity:.9;margin-bottom:6px;flex:0 0 auto"></div>' +
       '<button id="ap-resume-review" hidden style="width:100%;margin-bottom:6px;padding:9px;border:1px solid #67e8f9;border-radius:8px;background:#164e63;color:#ecfeff;font-weight:700;font-size:12px;cursor:pointer">↻ Resume review checkpoint</button>' +
       '<div id="ap-lists" style="overflow-y:auto;min-height:0;flex:1 1 auto;margin-bottom:8px;padding-right:2px"></div>' +
@@ -1331,6 +1403,7 @@
     document.documentElement.appendChild(p);
     renderAccountControls(p).catch(() => {});
     watchLocalSyntheticReview();
+    watchSyntheticAccountOutcome();
     recoverLocalReviewCheckpoint();
   }
 

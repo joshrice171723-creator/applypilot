@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Create account · Synthetic ATS</title></head>
+  <body>
+    <main>
+      <span>Robins House · Synthetic ATS</span>
+      <h1>Create account to continue</h1>
+      <p>This disposable page accepts no network account and records only a local test outcome.</p>
+      <form id="account-create-form">
+        <label for="account-email">Email</label><input id="account-email" name="email" type="email" autocomplete="email" required>
+        <label for="account-name">Your name</label><input id="account-name" name="name" autocomplete="name" required>
+        <label for="account-password">Create password</label><input id="account-password" name="password" type="password" autocomplete="new-password" required>
+        <label for="account-confirm">Confirm password</label><input id="account-confirm" name="password_confirmation" type="password" autocomplete="new-password" required>
+        <button id="create-account" type="submit">Create synthetic account</button>
+        <p id="account-status" role="status"></p>
+      </form>
+    </main>
+    <script>
+      document.querySelector('#account-create-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const password = form.querySelector('[name="password"]').value;
+        const confirmation = form.querySelector('[name="password_confirmation"]').value;
+        document.querySelector('#account-status').textContent = password && password === confirmation
+          ? 'Synthetic account created; credentials remain local to this test.'
+          : 'Account creation failed; passwords must match. Retry after review.';
+      });
+    </script>
+  </body>
+</html>

@@ -168,4 +168,26 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true;
   }
+
+  if (msg?.type === 'APPLYPILOT_RECORD_SYNTHETIC_ACCOUNT') {
+    (async () => {
+      const pageUrl = String(sender.url || sender.tab?.url || '');
+      let parsed;
+      try { parsed = new URL(pageUrl); } catch { return sendResponse({ ok: false, error: 'Account checkpoint requires a valid page.' }); }
+      if (!/^(127\.0\.0\.1|localhost)$/.test(parsed.hostname) || parsed.port !== '38742' || !/^\/account\//.test(parsed.pathname)) {
+        return sendResponse({ ok: false, error: 'Account checkpoints are limited to the local synthetic ATS.' });
+      }
+      const siteKey = `${parsed.hostname}:${parsed.port}${parsed.pathname}`;
+      const status = msg.status === 'created' ? 'created' : 'failed';
+      try {
+        const { lighthouseSession } = await chrome.storage.local.get(['lighthouseSession']);
+        if (!lighthouseSession?.token) return sendResponse({ ok: false, error: 'Sign in to Next Step before saving account progress.' });
+        const response = await fetch('http://127.0.0.1:3000/api/organization/participant/application-accounts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: lighthouseSession.token, siteKey, status }) });
+        const result = await response.json();
+        if (!response.ok) return sendResponse({ ok: false, error: result.error || 'Could not save account progress.' });
+        sendResponse({ ok: true, account: result.account });
+      } catch (error) { sendResponse({ ok: false, error: String(error.message || error) }); }
+    })();
+    return true;
+  }
 });

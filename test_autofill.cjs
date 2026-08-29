@@ -368,7 +368,7 @@ function runScenario(name, storageProfile, expect) {
     setTimeout(() => {
       const password = window.document.getElementById('login-password');
       const email = window.document.getElementById('login-email');
-      const credentialSkip = (captured?.unmapped || []).some((u) => u.key === 'credentials');
+      const credentialSkip = (captured?.unmapped || []).some((u) => ['credentials', 'currentPassword'].includes(u.key));
       const checks = [
         ['login email may fill', email.value === 'private@example.com'],
         ['password remains blank', password.value === ''],
@@ -381,8 +381,51 @@ function runScenario(name, storageProfile, expect) {
     }, 50);
   });
 
-  const total = r1.pass + r2.pass + r3.pass + r4.pass + r5.pass + r6.pass,
-    all = r1.total + r2.total + r3.total + r4.total + r5.total + r6.total;
+  // Pass 7: local account creation gets a generated, matching credential;
+  // it must never reuse the profile email as a password.
+  const r7 = await new Promise((resolve) => {
+    const dom = new JSDOM(`<!doctype html><html><body><h1>Create account to continue</h1><form>
+      <label for="account-email">Email</label><input id="account-email" type="email" autocomplete="email">
+      <label for="account-name">Your name</label><input id="account-name" name="name" autocomplete="name">
+      <label for="account-password">Create password</label><input id="account-password" type="password" autocomplete="new-password">
+      <label for="account-confirm">Confirm password</label><input id="account-confirm" type="password" autocomplete="new-password">
+    </form></body></html>`, { url: 'http://127.0.0.1:38742/account/create', pretendToBeVisual: true, runScripts: 'outside-only' });
+    const { window } = dom;
+    window.Element.prototype.getClientRects = function () { return [{ width: 10, height: 10 }]; };
+    const origCS = window.getComputedStyle.bind(window);
+    window.getComputedStyle = (el) => { const s = origCS(el); return { visibility: 'visible', display: 'block', getPropertyValue: s.getPropertyValue?.bind(s) }; };
+    const store = { profile: { email: 'synthetic@example.test', fullName: 'Synthetic Participant' }, syntheticAccountCredentials: {} };
+    window.chrome = {
+      storage: { local: {
+        get: (keys, cb) => cb(Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map((key) => [key, store[key]]))),
+        set: (values, cb) => { Object.assign(store, values); cb?.(); }
+      } },
+      runtime: { onMessage: { addListener: (fn) => { window.__messageHandler = fn; } }, sendMessage: () => {} }
+    };
+    window.eval(defaultsSrc); window.eval(src);
+    let captured;
+    window.__messageHandler({ type: 'APPLYPILOT_FILL' }, {}, (x) => { captured = x; });
+    setTimeout(() => {
+      const password = window.document.getElementById('account-password').value;
+      const confirmation = window.document.getElementById('account-confirm').value;
+      const email = window.document.getElementById('account-email').value;
+      const checks = [
+        ['account email maps to email', email === 'synthetic@example.test'],
+        ['generated password is present', password.length >= 12],
+        ['confirmation matches generated password', password === confirmation],
+        ['generated password is not profile email', password !== email],
+        ['credential is stored only under synthetic account key', Object.keys(store.syntheticAccountCredentials).length === 1]
+      ];
+      console.log('\n=== Pass 7: synthetic account creation credential mapping ===');
+      let pass = 0;
+      for (const [label, ok] of checks) { if (ok) { pass++; console.log(`PASS  ${label}`); } else console.log(`FAIL  ${label}`); }
+      if (!captured?.ok) console.log('FILL response:', JSON.stringify(captured));
+      resolve({ pass, total: checks.length });
+    }, 50);
+  });
+
+  const total = r1.pass + r2.pass + r3.pass + r4.pass + r5.pass + r6.pass + r7.pass,
+    all = r1.total + r2.total + r3.total + r4.total + r5.total + r6.total + r7.total;
   console.log(`\nRESULT: ${total}/${all} checks correct across all scenarios`);
   process.exit(total === all ? 0 : 1);
 })();

@@ -10,6 +10,7 @@ const pages = {
   '/apply/customer-success-specialist': 'application.html',
   '/apply/customer-success-specialist/retry': 'failure.html',
   '/login': 'login.html',
+  '/account/create': 'account-create.html',
 };
 const roles = {
   'customer-success-specialist': { title: 'Customer Success Specialist', company: 'Robins House' },

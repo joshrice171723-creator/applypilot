@@ -54,7 +54,13 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(loginText, /type="password"/);
     assert.match(loginText, /autocomplete="current-password"/);
     assert.match(loginText, /no account was contacted/);
-    console.log('Synthetic ATS fixture: 17/17 checks passed');
+    const account = await fetch(`http://127.0.0.1:${port}/account/create`);
+    assert.equal(account.status, 200);
+    const accountText = await account.text();
+    assert.match(accountText, /autocomplete="new-password"/g);
+    assert.match(accountText, /Synthetic account created/);
+    assert.match(accountText, /passwords must match/);
+    console.log('Synthetic ATS fixture: 20/20 checks passed');
   } finally {
     server.kill();
   }
