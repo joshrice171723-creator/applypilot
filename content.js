@@ -739,7 +739,8 @@
     const greenhouse = location.href.match(/(?:\/jobs\/|[?&]token=)([A-Za-z0-9_-]+)/i);
     const lever = location.href.match(/\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)(?:[/?#]|$)/i);
     const jobKey = greenhouse?.[1] || (detectBoard() === 'lever' && lever ? `${lever[1]}/${lever[2]}` : cleanPath || '/');
-    const applicationId = `${detectBoard()}:${host}:${jobKey}`.slice(0, 240);
+    const localOpportunityId = /^(127\.0\.0\.1|localhost)$/.test(host) ? new URLSearchParams(location.search).get('opportunityId') : '';
+    const applicationId = `${detectBoard()}:${host}:${jobKey}${localOpportunityId ? `:${localOpportunityId}` : ''}`.slice(0, 240);
     return { url: location.href, applicationId, company: company.slice(0, 80), role: role.slice(0, 120) };
   }
 
