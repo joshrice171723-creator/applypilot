@@ -1,0 +1,2 @@
+Synthetic ApplyPilot resume fixture.
+No real participant data.

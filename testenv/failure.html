@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Application retry · Synthetic ATS</title></head>
+  <body>
+    <main>
+      <span>Robins House · Synthetic ATS recovery fixture</span>
+      <h1>Application connection needs attention</h1>
+      <p id="error" role="alert">The synthetic application step could not load.</p>
+      <button id="retry" type="button">Retry application step</button>
+      <p id="status" role="status"></p>
+    </main>
+    <script>
+      document.querySelector('#retry').addEventListener('click', () => {
+        document.querySelector('#error').hidden = true;
+        document.querySelector('#status').textContent = 'Application step recovered. Review the page before continuing.';
+      });
+    </script>
+  </body>
+</html>
