@@ -783,6 +783,35 @@
     observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true });
   }
 
+  function recoverLocalReviewCheckpoint() {
+    if (!localSyntheticOpportunityId()) return;
+    try {
+      chrome.runtime.sendMessage({ type: 'APPLYPILOT_GET_LOCAL_REVIEW_STATE' }, (result) => {
+        const status = document.querySelector('#applypilot-panel #ap-status');
+        const resume = document.querySelector('#applypilot-panel #ap-resume-review');
+        if (!status || !resume) return;
+        if (chrome.runtime.lastError || !result?.ok) {
+          if (result?.error) status.textContent = `Checkpoint unavailable · ${result.error}`;
+          return;
+        }
+        if (!result.job?.applicationReviewStartedAt) return;
+        resume.hidden = false;
+        status.textContent = 'Saved review checkpoint found · refresh recovery is ready.';
+        resume.onclick = () => {
+          const next = document.querySelector('#next');
+          const note = document.querySelector('#review-note');
+          if (!next || next.disabled || !note) { status.textContent = 'Review recovery is unavailable on this page. Use the retry route.'; return; }
+          next.click();
+          resume.hidden = true;
+          status.textContent = 'Review checkpoint resumed · submit remains manual.';
+        };
+      });
+    } catch (error) {
+      const status = document.querySelector('#applypilot-panel #ap-status');
+      if (status) status.textContent = `Checkpoint unavailable · ${String(error.message || error).slice(0, 100)}`;
+    }
+  }
+
   // ---------- messaging ----------
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -1140,6 +1169,7 @@
       '<div id="ap-count" style="opacity:.75;margin-bottom:10px;flex:0 0 auto"></div>' +
       '<button id="ap-fill" style="width:100%;margin-bottom:6px;padding:10px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer">⚡ Fill application</button>' +
       '<div id="ap-status" style="font-size:12px;line-height:1.35;opacity:.9;margin-bottom:6px;flex:0 0 auto"></div>' +
+      '<button id="ap-resume-review" hidden style="width:100%;margin-bottom:6px;padding:9px;border:1px solid #67e8f9;border-radius:8px;background:#164e63;color:#ecfeff;font-weight:700;font-size:12px;cursor:pointer">↻ Resume review checkpoint</button>' +
       '<div id="ap-lists" style="overflow-y:auto;min-height:0;flex:1 1 auto;margin-bottom:8px;padding-right:2px"></div>' +
       '<button id="ap-next" hidden disabled style="width:100%;padding:11px;border:0;border-radius:8px;background:#22c1dc;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;flex:0 0 auto">Continue application ▸</button>' +
       '</div>';
@@ -1301,6 +1331,7 @@
     document.documentElement.appendChild(p);
     renderAccountControls(p).catch(() => {});
     watchLocalSyntheticReview();
+    recoverLocalReviewCheckpoint();
   }
 
   // ---------- panel lists ----------

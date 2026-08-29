@@ -45,6 +45,8 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(applicationText, /id="next" type="button"/);
     assert.match(applicationText, /Review mode: verify every answer/);
     assert.match(applicationText, /ApplyPilot must not submit this application/);
+    assert.match(applicationText, /Review step reached/);
+    assert.match(applicationText, /Synthetic submit gate reached/);
     assert.match(applicationText, /event\.preventDefault\(\)/);
     assert.match(retryText, /role="alert"/);
     assert.match(retryText, /Retry application step/);
