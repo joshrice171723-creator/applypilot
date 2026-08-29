@@ -20,7 +20,7 @@ and tracks what you applied to. **All data lives in your browser's local storage
 2. Use the Next Step account section inside that panel to log in, log out, and
    choose the uploaded resume used for the application.
 3. Sign in to Next Step in the side panel and choose the uploaded resume there.
-3. Fill in your details (name, email, phone, address, LinkedIn, plus default
+4. Fill in your details (name, email, phone, address, LinkedIn, plus default
    answers for "why do you want to work here", cover letter snippet, etc.).
 4. Click **Save profile**.
 5. Open any job application (Greenhouse, Lever, Workday, Ashby, or any site
@@ -46,6 +46,10 @@ and tracks what you applied to. **All data lives in your browser's local storage
 
 - It never auto-submits anything. You review and click Submit yourself.
 - Next Step resumes are retrieved only after you sign in and choose one. The
+  extension asks Rails for document metadata first, then uses a short-lived
+  capability to retrieve only the selected file. The local compatibility bridge
+  is used only when Rails is unavailable or does not expose the route; denied
+  or expired Rails access is surfaced instead of silently falling back. The
   extension does not send a resume to an AI service itself; an AI integration
   must explicitly request the selected document context. Sensitive questions,
   consent, and final submission remain manual.

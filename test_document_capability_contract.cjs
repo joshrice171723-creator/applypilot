@@ -14,4 +14,4 @@ assert.match(source, /short-lived capability/);
 assert.match(content, /loadParticipantDocuments/);
 assert.match(content, /127\.0\.0\.1:3000.*participant\/documents/);
 assert.match(popup, /loadParticipantDocuments/);
-console.log('ApplyPilot document capability contract: 8/8 checks passed');
+console.log('ApplyPilot document capability contract: 10/10 checks passed');
