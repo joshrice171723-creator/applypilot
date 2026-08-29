@@ -1,0 +1,42 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+
+const serverPath = path.join(__dirname, 'testenv', 'server.cjs');
+const server = spawn(process.execPath, [serverPath, '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
+let output = '';
+server.stdout.on('data', (chunk) => { output += chunk.toString(); });
+
+const waitForReady = () => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('Synthetic ATS server did not start')), 3000);
+  const check = () => {
+    const match = output.match(/READY (\d+)/);
+    if (match) { clearTimeout(timer); resolve(Number(match[1])); }
+    else setTimeout(check, 10);
+  };
+  check();
+});
+
+(async () => {
+  try {
+    const port = await waitForReady();
+    const home = await fetch(`http://127.0.0.1:${port}/job/customer-success-specialist`);
+    const application = await fetch(`http://127.0.0.1:${port}/apply/customer-success-specialist`);
+    assert.equal(home.status, 200);
+    assert.equal(application.status, 200);
+    const homeText = await home.text();
+    const applicationText = await application.text();
+    assert.match(homeText, /Customer Success Specialist/);
+    assert.match(applicationText, /type="file"/);
+    assert.match(applicationText, /name="sponsorship"/);
+    assert.match(applicationText, /name="gender"/);
+    assert.match(applicationText, /id="next" type="button"/);
+    assert.match(applicationText, /event\.preventDefault\(\)/);
+    console.log('Synthetic ATS fixture: 7/7 checks passed');
+  } finally {
+    server.kill();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

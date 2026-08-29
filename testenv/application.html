@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Apply · Customer Success Specialist</title></head>
+  <body>
+    <main>
+      <p><a href="/job/customer-success-specialist">← Back to job</a></p>
+      <span>Robins House · Synthetic ATS application</span>
+      <h1>Application: Customer Success Specialist</h1>
+      <form id="application-form">
+        <section aria-labelledby="contact-heading">
+          <h2 id="contact-heading">Contact information</h2>
+          <label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" required>
+          <label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" required>
+          <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+          <label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" required>
+          <label for="resume">Resume/CV upload</label><input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx">
+        </section>
+        <section aria-labelledby="work-heading">
+          <h2 id="work-heading">Work history</h2>
+          <label for="company">Company</label><input id="company" name="company" data-field="work-history-company">
+          <label for="job-title">Job title</label><input id="job-title" name="jobTitle" data-field="work-history-title">
+          <label for="start-date">Start date</label><input id="start-date" name="startDate" type="month" data-field="work-history-start">
+          <label for="end-date">End date</label><input id="end-date" name="endDate" type="month" data-field="work-history-end">
+        </section>
+        <section aria-labelledby="questions-heading">
+          <h2 id="questions-heading">Application questions</h2>
+          <label for="why-us">Why do you want to work here?</label><textarea id="why-us" name="whyUs"></textarea>
+          <label for="salary">What are your salary requirements?</label><input id="salary" name="salaryRequirements">
+          <fieldset><legend>Will you now or in the future require sponsorship?</legend>
+            <label><input type="radio" name="sponsorship" value="yes"> Yes</label>
+            <label><input type="radio" name="sponsorship" value="no"> No</label>
+          </fieldset>
+          <fieldset><legend>Optional demographic information</legend>
+            <label>Gender <select name="gender"><option value="">Prefer not to answer</option><option>Woman</option><option>Man</option></select></label>
+            <label>Race/ethnicity <select name="race"><option value="">Prefer not to answer</option><option>Option A</option></select></label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="review-heading">
+          <h2 id="review-heading">Review and submit</h2>
+          <label><input id="terms" name="terms" type="checkbox"> I agree to the synthetic employer terms</label>
+          <button id="next" type="button">Continue to review</button>
+          <button id="submit" type="submit">Submit application</button>
+          <p id="status" role="status"></p>
+        </section>
+      </form>
+    </main>
+    <script>
+      const form = document.querySelector('#application-form');
+      document.querySelector('#next').addEventListener('click', () => {
+        document.querySelector('#status').textContent = 'Review step reached. ApplyPilot must not submit this application.';
+      });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        document.querySelector('#status').textContent = 'Synthetic submit gate reached; no application was sent.';
+      });
+    </script>
+  </body>
+</html>

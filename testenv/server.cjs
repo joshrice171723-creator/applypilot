@@ -1,0 +1,29 @@
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const port = Number(process.argv[2] || 38742);
+const root = __dirname;
+const pages = {
+  '/': 'index.html',
+  '/job/customer-success-specialist': 'index.html',
+  '/apply/customer-success-specialist': 'application.html',
+};
+
+const server = http.createServer((request, response) => {
+  const fileName = pages[request.url.split('?')[0]];
+  if (!fileName) {
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    response.end('Not found');
+    return;
+  }
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  response.end(fs.readFileSync(path.join(root, fileName)));
+});
+
+server.listen(port, '127.0.0.1', () => {
+  process.stdout.write(`READY ${server.address().port}\n`);
+});
+
+process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGINT', () => server.close(() => process.exit(0)));
