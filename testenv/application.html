@@ -40,6 +40,7 @@
           <label><input id="terms" name="terms" type="checkbox"> I agree to the synthetic employer terms</label>
           <button id="next" type="button">Continue to review</button>
           <button id="submit" type="submit">Submit application</button>
+          <p id="review-note" hidden>Review mode: verify every answer before using the manual submit button.</p>
           <p id="status" role="status"></p>
         </section>
       </form>
@@ -47,6 +48,8 @@
     <script>
       const form = document.querySelector('#application-form');
       document.querySelector('#next').addEventListener('click', () => {
+        document.querySelector('#next').disabled = true;
+        document.querySelector('#review-note').hidden = false;
         document.querySelector('#status').textContent = 'Review step reached. ApplyPilot must not submit this application.';
       });
       form.addEventListener('submit', (event) => {

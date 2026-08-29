@@ -41,6 +41,8 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(applicationText, /name="sponsorship"/);
     assert.match(applicationText, /name="gender"/);
     assert.match(applicationText, /id="next" type="button"/);
+    assert.match(applicationText, /Review mode: verify every answer/);
+    assert.match(applicationText, /ApplyPilot must not submit this application/);
     assert.match(applicationText, /event\.preventDefault\(\)/);
     assert.match(retryText, /role="alert"/);
     assert.match(retryText, /Retry application step/);
@@ -48,7 +50,7 @@ const waitForReady = () => new Promise((resolve, reject) => {
     assert.match(loginText, /type="password"/);
     assert.match(loginText, /autocomplete="current-password"/);
     assert.match(loginText, /no account was contacted/);
-    console.log('Synthetic ATS fixture: 13/13 checks passed');
+    console.log('Synthetic ATS fixture: 15/15 checks passed');
   } finally {
     server.kill();
   }
