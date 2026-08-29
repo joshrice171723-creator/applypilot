@@ -9,7 +9,7 @@ on this machine** — nothing is uploaded anywhere, there is no account.
 1. Open Chrome and go to: `chrome://extensions`
 2. Turn on **Developer mode** (toggle in the top-right corner).
 3. Click **Load unpacked** (top-left).
-4. Select this folder: `C:\Users\joshr\OneDrive\Desktop\hermes\applypilot`
+4. Select this folder: `C:\Users\joshr\Projects\north-star-workspace\applypilot`
 5. Done. Pin it: click the puzzle-piece icon in Chrome's toolbar → pin **ApplyPilot**.
 
 ## First run

@@ -20,7 +20,7 @@ async function render() {
   $('signedInPanel').style.display = signedIn ? 'block' : 'none';
   $('linkState').textContent = lighthouseSession?.organizationName
     ? `Signed in to ${lighthouseSession.organizationName}`
-    : 'Log in to use your Lighthouse profile and application tracker.';
+    : 'Log in to use your Next Step profile and application tracker.';
   $('accountBtn').style.display = lighthouseSession?.token ? 'block' : 'none';
   {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -45,15 +45,15 @@ async function render() {
 $('loginBtn').addEventListener('click', async () => {
   const email = $('loginEmail').value.trim();
   const password = $('loginPassword').value;
-  if (!email || !password) { $('status').textContent = 'Enter your Lighthouse email and password.'; return; }
+  if (!email || !password) { $('status').textContent = 'Enter your Next Step email and password.'; return; }
   $('loginBtn').disabled = true;
   try {
     const response = await fetch('http://127.0.0.1:8787/api/organization/participant/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Lighthouse login failed.');
+    if (!response.ok) throw new Error(result.error || 'Next Step login failed.');
     await chrome.storage.local.set({ lighthouseSession: { token: result.token, participantId: result.participant.id, organizationId: result.organization.id, organizationName: result.organization.name, email: result.participant.email, signedInAt: new Date().toISOString() } });
     $('loginPassword').value = '';
-    $('status').textContent = 'Signed in to Lighthouse.';
+    $('status').textContent = 'Signed in to Next Step.';
     await render();
   } catch (error) { $('status').textContent = error.message; }
   finally { $('loginBtn').disabled = false; }
@@ -69,7 +69,7 @@ $('accountBtn').addEventListener('click', async () => {
 
 $('logoutBtn').addEventListener('click', async () => {
   await chrome.storage.local.remove('lighthouseSession');
-  $('status').textContent = 'Logged out of Lighthouse.';
+  $('status').textContent = 'Logged out of Next Step.';
   await render();
 });
 
