@@ -120,4 +120,28 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true;
   }
+
+  if (msg?.type === 'APPLYPILOT_RECORD_LOCAL_REVIEW') {
+    (async () => {
+      const pageUrl = String(sender.url || sender.tab?.url || '');
+      let parsed;
+      try { parsed = new URL(pageUrl); } catch { return sendResponse({ ok: false, error: 'Review checkpoint requires a valid page.' }); }
+      if (!/^(127\.0\.0\.1|localhost)$/.test(parsed.hostname) || parsed.port !== '38742') {
+        return sendResponse({ ok: false, error: 'Review checkpoint is limited to the local synthetic ATS.' });
+      }
+      const opportunityId = parsed.searchParams.get('opportunityId');
+      if (!opportunityId || !/^[A-Za-z0-9_-]{1,120}$/.test(opportunityId)) {
+        return sendResponse({ ok: false, error: 'Synthetic opportunity identity is missing.' });
+      }
+      try {
+        const { lighthouseSession } = await chrome.storage.local.get(['lighthouseSession']);
+        if (!lighthouseSession?.token) return sendResponse({ ok: false, error: 'Sign in to Next Step before saving review progress.' });
+        const response = await fetch('http://127.0.0.1:3000/api/organization/participant/jobs/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: lighthouseSession.token, jobId: opportunityId }) });
+        const result = await response.json();
+        if (!response.ok) return sendResponse({ ok: false, error: result.error || 'Could not save review progress.' });
+        sendResponse({ ok: true, job: result.job });
+      } catch (error) { sendResponse({ ok: false, error: String(error.message || error) }); }
+    })();
+    return true;
+  }
 });

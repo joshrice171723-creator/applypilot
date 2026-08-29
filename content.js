@@ -744,6 +744,45 @@
     return { url: location.href, applicationId, company: company.slice(0, 80), role: role.slice(0, 120) };
   }
 
+  function localSyntheticOpportunityId() {
+    if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) || location.port !== '38742') return '';
+    const id = new URLSearchParams(location.search).get('opportunityId') || '';
+    return /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : '';
+  }
+
+  let localReviewCheckpointSent = false;
+  function recordLocalReviewCheckpoint() {
+    if (localReviewCheckpointSent || !localSyntheticOpportunityId()) return;
+    localReviewCheckpointSent = true;
+    try {
+      chrome.runtime.sendMessage({ type: 'APPLYPILOT_RECORD_LOCAL_REVIEW' }, (result) => {
+        const status = document.querySelector('#applypilot-panel #ap-status');
+        if (!status) return;
+        if (chrome.runtime.lastError || !result?.ok) {
+          localReviewCheckpointSent = false;
+          status.textContent = `Review reached · ${result?.error || chrome.runtime.lastError?.message || 'save failed; retry by returning to review'}`;
+        } else {
+          status.textContent = 'Review checkpoint saved in Next Step · submit remains manual.';
+        }
+      });
+    } catch (error) {
+      localReviewCheckpointSent = false;
+      const status = document.querySelector('#applypilot-panel #ap-status');
+      if (status) status.textContent = `Review reached · ${String(error.message || error).slice(0, 100)}`;
+    }
+  }
+
+  function watchLocalSyntheticReview() {
+    if (!localSyntheticOpportunityId()) return;
+    const check = () => {
+      const note = document.querySelector('#review-note');
+      if (note && !note.hidden) recordLocalReviewCheckpoint();
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true });
+  }
+
   // ---------- messaging ----------
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -1261,6 +1300,7 @@
 
     document.documentElement.appendChild(p);
     renderAccountControls(p).catch(() => {});
+    watchLocalSyntheticReview();
   }
 
   // ---------- panel lists ----------
