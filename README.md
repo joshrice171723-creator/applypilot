@@ -75,3 +75,5 @@ Run `node test_synthetic_env.cjs` to verify the fixture, then start it with `nod
 - `make_icons.cjs` — regenerates the icons (`node make_icons.cjs`)
 - `test_autofill.cjs` — automated form-fill regression test using jsdom
   (`npm i jsdom`, then `node test_autofill.cjs`; expects 11/11 PASS)
+- `test_document_capability_contract.cjs` — verifies the selected-resume path
+  uses the short-lived Rails capability first and retains the local bridge fallback.

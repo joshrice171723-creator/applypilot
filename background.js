@@ -55,15 +55,36 @@ async function logApplication(info) {
   await chrome.storage.local.set({ applications: applications.slice(0, 500) });
 }
 
+async function fetchSelectedResumeFromRails(sessionToken, documentId) {
+  const accessResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, documentId }) });
+  const access = await accessResponse.json();
+  if (!accessResponse.ok) throw new Error(access.error || 'Could not authorize the selected Next Step resume.');
+  const downloadResponse = await fetch('http://127.0.0.1:3000/api/organization/participant/documents/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, capability: access.capability }) });
+  if (!downloadResponse.ok) { const failure = await downloadResponse.json(); throw new Error(failure.error || 'Could not download the selected Next Step resume.'); }
+  const bytes = new Uint8Array(await downloadResponse.arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return { ...access.document, dataBase64: btoa(binary) };
+}
+
+async function fetchSelectedResume(sessionToken, documentId) {
+  try {
+    return await fetchSelectedResumeFromRails(sessionToken, documentId);
+  } catch (railsError) {
+    const response = await fetch('http://127.0.0.1:8787/api/organization/participant/documents/get', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken, documentId }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || railsError.message || 'Could not load the selected Next Step resume.');
+    return result;
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'APPLYPILOT_GET_SELECTED_RESUME' || msg?.type === 'APPLYPILOT_GET_AI_RESUME_CONTEXT') {
     (async () => {
       try {
         const { lighthouseSession, selectedResumeId } = await chrome.storage.local.get(['lighthouseSession', 'selectedResumeId']);
         if (!lighthouseSession?.token || !selectedResumeId) return sendResponse({ ok: true, resume: null });
-        const response = await fetch('http://127.0.0.1:8787/api/organization/participant/documents/get', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: lighthouseSession.token, documentId: selectedResumeId }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Could not load the selected Next Step resume.');
+        const result = await fetchSelectedResume(lighthouseSession.token, selectedResumeId);
         sendResponse({ ok: true, resume: result });
       } catch (error) { sendResponse({ ok: false, error: String(error.message || error) }); }
     })();
