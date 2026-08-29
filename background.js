@@ -8,14 +8,26 @@ chrome.runtime.onInstalled.addListener(async () => {
   const { profile } = await chrome.storage.local.get(['profile']);
   // Seed on fresh install AND when an older install left an empty profile.
   if (!profile || !Object.keys(profile).length) {
-    // Seed storage with the built-in default profile so the popup shows real
+    // Seed storage with the built-in default profile so ApplyPilot has real
     // data immediately. Saved edits always win afterwards.
     await chrome.storage.local.set({
       profile: self.APPLYPILOT_DEFAULT_PROFILE || {},
-      settings: { hideBadge: false },
+      settings: { hideBadge: false, enabled: true },
       applications: []
     });
   }
+  const { settings = {} } = await chrome.storage.local.get(['settings']);
+  await chrome.storage.local.set({ settings: { ...settings, enabled: true, hideBadge: false } });
+});
+
+// The toolbar icon only shows or hides the dark in-page ApplyPilot panel.
+// It never opens a Chrome popup or side panel.
+chrome.action.onClicked.addListener(async () => {
+  const { settings = {} } = await chrome.storage.local.get(['settings']);
+  const collapsed = !settings.panelCollapsed;
+  await chrome.storage.local.set({ settings: { ...settings, enabled: true, hideBadge: false, panelCollapsed: collapsed } });
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: 'APPLYPILOT_SET_COLLAPSED', collapsed }, () => void chrome.runtime.lastError);
 });
 
 async function logApplication(info) {
@@ -44,6 +56,19 @@ async function logApplication(info) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === 'APPLYPILOT_GET_SELECTED_RESUME' || msg?.type === 'APPLYPILOT_GET_AI_RESUME_CONTEXT') {
+    (async () => {
+      try {
+        const { lighthouseSession, selectedResumeId } = await chrome.storage.local.get(['lighthouseSession', 'selectedResumeId']);
+        if (!lighthouseSession?.token || !selectedResumeId) return sendResponse({ ok: true, resume: null });
+        const response = await fetch('http://127.0.0.1:8787/api/organization/participant/documents/get', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: lighthouseSession.token, documentId: selectedResumeId }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load the selected Next Step resume.');
+        sendResponse({ ok: true, resume: result });
+      } catch (error) { sendResponse({ ok: false, error: String(error.message || error) }); }
+    })();
+    return true;
+  }
   if (msg?.type === 'APPLYPILOT_FILL_AND_LOG') {
     (async () => {
       const tabId = sender.tab?.id;

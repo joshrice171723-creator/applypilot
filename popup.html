@@ -6,7 +6,9 @@
     :root { color-scheme: light; }
     * { box-sizing: border-box; }
     body {
-      width: 280px;
+      min-width: 320px;
+      width: 100%;
+      min-height: 100vh;
       margin: 0;
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
       color: #1f2937;
@@ -22,6 +24,8 @@
     }
     header h1 { font-size: 15px; margin: 0; flex: 1; }
     header .sub { font-size: 10px; opacity: .85; }
+    #refreshBtn { padding: 5px 7px; border: 1px solid #ffffff66; border-radius: 6px; background: #ffffff1c; color: #fff; font: 700 10px system-ui, sans-serif; cursor: pointer; }
+    #refreshBtn:hover { background: #ffffff33; }
     main { padding: 16px; text-align: center; }
     .state { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
     .hint { font-size: 11px; color: #6b7280; line-height: 1.45; }
@@ -47,12 +51,16 @@
     .linking button { width: 100%; margin-top: 2px; padding: 8px; border: 1px solid #c4b5fd; border-radius: 7px; background: #ede9fe; color: #4c1d95; font-weight: 700; cursor: pointer; }
     #accountBtn { display: none; margin-top: 7px; border-color: #cbd5e1; background: #fff; color: #334155; }
     .linking small { display: block; margin-top: 6px; color: #6b7280; line-height: 1.35; }
+    .resume-picker { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; text-align: left; }
+    .resume-picker label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .resume-picker select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; font: 11px system-ui, sans-serif; }
   </style>
 </head>
 <body>
   <header>
     <h1>⚡ ApplyPilot</h1>
-    <div class="sub">local only</div>
+    <button id="refreshBtn" type="button" title="Reload Next Step data and rescan this page">↻ Refresh</button>
+    <div class="sub">side panel</div>
   </header>
   <main>
     <div id="state" class="state">ApplyPilot is active</div>
@@ -71,6 +79,11 @@
       <button id="accountBtn" type="button">Open Next Step account</button>
       <small id="linkState">Log in to use your Next Step profile and application tracker.</small>
       <div id="signedInPanel" style="display:none"><button id="logoutBtn" type="button">Log out of Next Step</button></div>
+    </section>
+    <section class="resume-picker">
+      <label for="resumeSelect">Resume used by ApplyPilot</label>
+      <select id="resumeSelect" disabled><option>Sign in to load resumes…</option></select>
+      <small id="resumeState">The selected Next Step resume is used for resume uploads and approved AI context.</small>
     </section>
     <div id="status" class="status"></div>
   </main>

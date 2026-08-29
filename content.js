@@ -663,6 +663,31 @@
     // never-guess safety model; EEO groups land in `eeo` for manual review.
     fillAllRadioGroups(profile, { filled, unmapped, eeo });
 
+    // Attach only the explicitly selected Next Step resume to a clearly
+    // labeled resume/CV upload control. Other file inputs remain untouched.
+    const resumeInputs = Array.from(document.querySelectorAll('input[type=file]:not([disabled])'))
+      .filter((input) => isVisible(input) && /resume|curriculum vitae|\bcv\b/i.test(labelFor(input) + ' ' + questionContext(input)));
+    if (resumeInputs.length) {
+      try {
+        const selected = await new Promise((resolve) => chrome.runtime.sendMessage({ type: 'APPLYPILOT_GET_SELECTED_RESUME' }, resolve));
+        if (selected?.resume?.dataBase64 && typeof DataTransfer === 'function') {
+          const binary = atob(selected.resume.dataBase64);
+          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+          const file = new File([bytes], selected.resume.fileName, { type: selected.resume.mimeType || 'application/octet-stream', lastModified: Date.parse(selected.resume.updatedAt || '') || Date.now() });
+          for (const input of resumeInputs) {
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            filled.push({ label: (labelFor(input) || 'Resume upload').slice(0, 60), value: selected.resume.fileName, source: 'selected Next Step resume', group: 'documents' });
+          }
+        } else if (!selected?.resume && resumeInputs.some((input) => !input.files?.length)) {
+          unmapped.push({ label: 'Resume upload', key: 'selectedResume', group: 'documents', answerKey: 'selectedResume' });
+        }
+      } catch (error) { /* resume retrieval is best effort; keep ordinary fields moving */ }
+    }
+
     return { filledCount: filled.length, filled, unmapped, eeo };
   }
 
@@ -713,6 +738,29 @@
   // ---------- messaging ----------
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === 'APPLYPILOT_SET_COLLAPSED') {
+      const panel = document.getElementById('applypilot-panel');
+      const collapsed = !!msg.collapsed;
+      if (panel) {
+        const isCollapsed = panel.dataset.collapsed === '1';
+        if (isCollapsed !== collapsed) panel.querySelector('#ap-min')?.click();
+        sendResponse({ ok: true });
+      } else {
+        panelCheck().then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) }));
+      }
+      return true;
+    }
+    if (msg?.type === 'APPLYPILOT_SET_PANEL_VISIBILITY') {
+      if (msg.visible === false) removePanel();
+      else { lastAutofillKey = ''; panelCheck().then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) })); }
+      if (msg.visible === false) sendResponse({ ok: true });
+      return true;
+    }
+    if (msg?.type === 'APPLYPILOT_RESCAN') {
+      lastAutofillKey = '';
+      panelCheck().then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
     if (msg?.type === 'APPLYPILOT_PING') {
       sendResponse({ ok: true });
       return;
@@ -929,6 +977,60 @@
     );
   }
 
+  const LIGHTHOUSE_API = 'http://127.0.0.1:8787/api/organization/';
+  async function renderAccountControls(panel) {
+    const box = panel?.querySelector('#ap-account');
+    if (!box) return;
+    const { lighthouseSession, selectedResumeId } = await chrome.storage.local.get(['lighthouseSession', 'selectedResumeId']);
+    if (!lighthouseSession?.token) {
+      box.innerHTML = '<div style="font-size:11px;font-weight:700;margin-bottom:5px">Next Step account</div>' +
+        '<input id="ap-login-email" type="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:7px;margin-bottom:5px;border:1px solid #374151;border-radius:6px;background:#1f2937;color:#f9fafb;font:11px system-ui,sans-serif">' +
+        '<input id="ap-login-password" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:7px;margin-bottom:5px;border:1px solid #374151;border-radius:6px;background:#1f2937;color:#f9fafb;font:11px system-ui,sans-serif">' +
+        '<button id="ap-login" style="width:100%;padding:7px;border:0;border-radius:6px;background:#374151;color:#fff;font-weight:700;cursor:pointer">Log in to Next Step</button>' +
+        '<div id="ap-account-status" style="font-size:10px;opacity:.7;margin-top:5px"></div>';
+      box.querySelector('#ap-login').addEventListener('click', async () => {
+        const email = box.querySelector('#ap-login-email').value.trim();
+        const password = box.querySelector('#ap-login-password').value;
+        const status = box.querySelector('#ap-account-status');
+        if (!email || !password) { status.textContent = 'Enter your email and password.'; return; }
+        status.textContent = 'Signing in…';
+        try {
+          const response = await fetch(`${LIGHTHOUSE_API}participant/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Next Step login failed.');
+          await chrome.storage.local.set({ lighthouseSession: { token: result.token, participantId: result.participant.id, organizationId: result.organization.id, organizationName: result.organization.name, email: result.participant.email, signedInAt: new Date().toISOString() } });
+          await renderAccountControls(panel);
+        } catch (error) { status.textContent = String(error.message || error); }
+      });
+      return;
+    }
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:700"><span>Next Step account</span><button id="ap-logout" style="padding:3px 6px;border:1px solid #6b7280;border-radius:5px;background:transparent;color:#d1d5db;font-size:10px;cursor:pointer">Log out</button></div>' +
+      `<div style="font-size:10px;opacity:.7;margin:3px 0 5px">${esc(lighthouseSession.organizationName || lighthouseSession.email || 'Signed in')}</div>` +
+      '<label for="ap-resume-select" style="display:block;font-size:11px;font-weight:700;margin:7px 0 4px">Resume for this application</label>' +
+      '<select id="ap-resume-select" style="width:100%;padding:7px;border:1px solid #374151;border-radius:6px;background:#1f2937;color:#f9fafb;font:11px system-ui,sans-serif"><option>Loading resumes…</option></select>' +
+      '<div id="ap-account-status" style="font-size:10px;opacity:.7;margin-top:5px"></div>';
+    box.querySelector('#ap-logout').addEventListener('click', async () => {
+      await chrome.storage.local.remove(['lighthouseSession', 'selectedResumeId']);
+      await renderAccountControls(panel);
+    });
+    const select = box.querySelector('#ap-resume-select');
+    try {
+      const response = await fetch(`${LIGHTHOUSE_API}participant/documents`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionToken: lighthouseSession.token }) });
+      const documents = await response.json();
+      if (!response.ok) throw new Error(documents.error || 'Could not load Next Step resumes.');
+      const resumes = Array.isArray(documents) ? documents.filter((doc) => doc.documentType === 'resume') : [];
+      select.replaceChildren(new Option(resumes.length ? 'Choose a resume…' : 'No uploaded resumes found', ''));
+      for (const resume of resumes) select.append(new Option(resume.fileName, resume.id));
+      select.value = resumes.some((resume) => resume.id === selectedResumeId) ? selectedResumeId : '';
+      if (selectedResumeId && !select.value) await chrome.storage.local.set({ selectedResumeId: '' });
+      box.querySelector('#ap-account-status').textContent = resumes.length ? 'Selected resume is used for uploads and AI context.' : 'Upload a resume in Next Step first.';
+      select.addEventListener('change', () => chrome.storage.local.set({ selectedResumeId: select.value || '' }));
+    } catch (error) {
+      select.replaceChildren(new Option('Could not load resumes', ''));
+      box.querySelector('#ap-account-status').textContent = String(error.message || error);
+    }
+  }
+
   function injectPanel(n, savedWidth, savedCollapsed) {
     let p = document.getElementById('applypilot-panel');
     if (p) {
@@ -972,7 +1074,8 @@
       '<span id="ap-brand" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">⚡ ApplyPilot</span>' +
       '<span id="ap-min" title="Collapse" style="cursor:pointer;opacity:.7;padding:0 8px;font-size:16px">›</span>' +
       '</div>' +
-      '<div id="ap-body" style="display:flex;flex-direction:column;min-height:0;flex:1 1 auto">' +
+       '<div id="ap-body" style="display:flex;flex-direction:column;min-height:0;flex:1 1 auto">' +
+      '<div id="ap-account" style="padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid #374151;flex:0 0 auto"></div>' +
       '<div id="ap-count" style="opacity:.75;margin-bottom:10px;flex:0 0 auto"></div>' +
       '<button id="ap-fill" style="width:100%;margin-bottom:6px;padding:10px;border:0;border-radius:8px;background:#6d28d9;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer">⚡ Fill application</button>' +
       '<div id="ap-status" style="font-size:12px;line-height:1.35;opacity:.9;margin-bottom:6px;flex:0 0 auto"></div>' +
@@ -1135,6 +1238,7 @@
     });
 
     document.documentElement.appendChild(p);
+    renderAccountControls(p).catch(() => {});
   }
 
   // ---------- panel lists ----------

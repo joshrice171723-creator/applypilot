@@ -2,7 +2,8 @@
 
 A personal, private autofill assistant: autofills job applications
 and tracks what you applied to. **All data lives in your browser's local storage
-on this machine** — nothing is uploaded anywhere, there is no account.
+  on this machine except for the explicit Next Step account connection used to
+  list and retrieve the participant's uploaded documents.
 
 ## Install (one time, ~60 seconds)
 
@@ -14,11 +15,15 @@ on this machine** — nothing is uploaded anywhere, there is no account.
 
 ## First run
 
-1. Click the ⚡ ApplyPilot icon → **Profile** tab.
-2. Fill in your details (name, email, phone, address, LinkedIn, plus default
+1. Click the ⚡ ApplyPilot icon to collapse or expand the dark ApplyPilot panel
+   on the current application page. It does not open a Chrome popup or side panel.
+2. Use the Next Step account section inside that panel to log in, log out, and
+   choose the uploaded resume used for the application.
+3. Sign in to Next Step in the side panel and choose the uploaded resume there.
+3. Fill in your details (name, email, phone, address, LinkedIn, plus default
    answers for "why do you want to work here", cover letter snippet, etc.).
-3. Click **Save profile**.
-4. Open any job application (Greenhouse, Lever, Workday, Ashby, or any site
+4. Click **Save profile**.
+5. Open any job application (Greenhouse, Lever, Workday, Ashby, or any site
    with a form) and click **⚡ Fill this application** — or click the floating
    purple ⚡ badge on the page itself.
 
@@ -34,11 +39,16 @@ on this machine** — nothing is uploaded anywhere, there is no account.
 | Accessible label matching | Resolves explicit `aria-labelledby` names and nearby headings/legends when a custom ATS control has no ordinary `<label>` |
 | Safe page re-scan | Preserves non-empty page values and watches direct page edits so accepted answers leave the attention list automatically |
 | Tracker | Logs company / role / URL every time you fill an application (deduped) |
+| Resume selection | After Next Step login, choose an uploaded PDF/DOC/DOCX resume; ApplyPilot attaches it to clearly labeled resume upload fields and exposes that same selected document as the only resume context for an approved AI integration |
 | Export | **Tracker → Export CSV** gives you a spreadsheet of everything |
 
 ## Notes & limits
 
 - It never auto-submits anything. You review and click Submit yourself.
+- Next Step resumes are retrieved only after you sign in and choose one. The
+  extension does not send a resume to an AI service itself; an AI integration
+  must explicitly request the selected document context. Sensitive questions,
+  consent, and final submission remain manual.
 - Continue application only activates when no supported fields remain unresolved and a page-owned Next/Continue/Proceed control is detected; Submit, Apply, and Review and submit controls are never activated by it.
 - Answers entered through the panel are saved in `chrome.storage.local` only after they land in the page field. Work-history fields such as job title, company, and start/end dates share a `work_history` group so related values can be reused together; ApplyPilot does not infer missing values.
 - Consent checkboxes ("I agree to terms") are never ticked automatically.
